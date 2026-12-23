@@ -3,6 +3,8 @@
   "name": "food-guide",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": { "directory": "./public" },
   "ai": { "binding": "AI" },
   // AI の無料枠を1人に使い切られないための制限（IPごとに1分10回）
