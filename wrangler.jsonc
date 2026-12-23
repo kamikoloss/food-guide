@@ -7,14 +7,14 @@
   "preview_urls": false,
   "assets": { "directory": "./public" },
   "ai": { "binding": "AI" },
-  // AI の無料枠を1人に使い切られないための制限（IPごとに1分10回）
+  // AI の無料枠を1人に使い切られないための制限（IPごと・モデルごと）。
+  // period は 10 か 60（秒）だけ。clef-2 は1回で clef-flash の約6倍の枠を使うので少なめ
   "ratelimits": [
-    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+    { "name": "LIMITER_FLASH", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMITER_CLEF2", "namespace_id": "1002", "simple": { "limit": 3, "period": 60 } }
   ],
   "vars": {
-    // clef-flash = 安くて十分 / clef-2 = 高精度だが料金およそ6倍
-    "MODEL": "clef-flash",
-    // 1 = モデルの確率そのまま。1種類に偏りすぎるなら 1.5〜3 に上げると混ざる
+    // 1 = モデルの確率そのまま。上げると混ざり、下げると1位が目立つ
     "TEMPERATURE": "1"
   }
 }

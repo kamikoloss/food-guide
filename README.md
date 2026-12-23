@@ -1,6 +1,6 @@
 # 腹の内
 
-いまの気分を書くと、Cloudflare の判断モデル Clef-flash が100種類の食べ物から合うものを選び、割合どおりに絵文字を100個並べます。
+いまの気分を書くと、Cloudflare の判断モデル Clef が100種類の食べ物から合うものを選び、割合どおりに絵文字を100個並べます。
 
 https://food-guide.gloxi.workers.dev
 
@@ -18,4 +18,5 @@ npm run dev          # AI は本番の Workers AI を呼び、無料枠も使い
 ## 調整
 
 - 食べ物と、どんな気分に合うか: `src/foods.js`
-- モデルと混ざり具合（`MODEL` / `TEMPERATURE`）: `wrangler.jsonc`
+- モデルごとの回数制限と、混ざり具合（`TEMPERATURE`）: `wrangler.jsonc`
+- 選べるモデル: `src/index.js` と `public/index.html`（「さくっと」= clef-flash、「じっくり」= clef-2）

@@ -2,6 +2,9 @@ import { FOODS } from "./foods.js";
 import { allocate } from "./allocate.js";
 
 const MAX_LENGTH = 200;
+// 画面から選べるモデルと、それぞれの回数制限（回数は wrangler.jsonc）
+const LIMITERS = { "clef-flash": "LIMITER_FLASH", "clef-2": "LIMITER_CLEF2" };
+const DEFAULT_MODEL = "clef-flash";
 const EMOJI = new Map(FOODS.map(([emoji, name]) => [name, emoji]));
 const CRITERIA = Object.fromEntries(FOODS.map(([, name, mood]) => [name, mood]));
 
@@ -17,13 +20,18 @@ export default {
     if (!mood) return fail(400, "いまの気分を書いてください。");
     if (mood.length > MAX_LENGTH) return fail(400, `${MAX_LENGTH}文字以内で書いてください。`);
 
+    const model = body.model ?? DEFAULT_MODEL;
+    if (!Object.hasOwn(LIMITERS, model)) return fail(400, "選べないモデルです。");
+
     const ip = request.headers.get("cf-connecting-ip") ?? "local";
-    const { success } = await env.LIMITER.limit({ key: ip });
-    if (!success) return fail(429, "食べすぎです。1分ほど待ってからどうぞ。");
+    const { success } = await env[LIMITERS[model]].limit({ key: ip });
+    if (!success) return fail(429, model === "clef-2"
+      ? "「じっくり」は食べすぎです。1分ほど待つか、「さくっと」でどうぞ。"
+      : "食べすぎです。1分ほど待ってからどうぞ。");
 
     try {
-      const result = await env.AI.run(`@cf/cloudflare/${env.MODEL}`, {
-        model: env.MODEL,
+      const result = await env.AI.run(`@cf/cloudflare/${model}`, {
+        model,
         state: { 今の気分や状態: mood },
         questions: {
           food: {
@@ -33,7 +41,7 @@ export default {
           },
         },
       });
-      console.log("input_tokens", result.usage?.input_tokens);
+      console.log(model, "input_tokens", result.usage?.input_tokens);
 
       const foods = allocate(result.answers.food.probabilities, {
         temperature: Number(env.TEMPERATURE) || 1,

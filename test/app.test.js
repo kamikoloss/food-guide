@@ -6,8 +6,9 @@ import worker from "../src/index.js";
 
 const total = (xs) => xs.reduce((s, x) => s + x.count, 0);
 const env = (run, success = true) => ({
-  MODEL: "clef-2", TEMPERATURE: "1",
-  AI: { run }, LIMITER: { limit: async () => ({ success }) },
+  TEMPERATURE: "1", AI: { run },
+  LIMITER_FLASH: { limit: async () => ({ success }) },
+  LIMITER_CLEF2: { limit: async () => ({ success }) },
 });
 const post = (body) => new Request("http://x/api/taste", { method: "POST", body: JSON.stringify(body) });
 const answer = (probabilities) => async () => ({ answers: { food: { probabilities } } });
@@ -45,7 +46,7 @@ test("API: Clef に100択を渡し、絵文字つきで返す", async () => {
   assert.deepEqual((await res.json()).foods, [
     { name: "ラーメン", count: 72, emoji: "🍜" }, { name: "おにぎり", count: 28, emoji: "🍙" },
   ]);
-  assert.equal(call[0], "@cf/cloudflare/clef-2");
+  assert.equal(call[0], "@cf/cloudflare/clef-flash");
   assert.equal(Object.keys(call[1].questions.food.criteria).length, 100);
 });
 
@@ -59,4 +60,19 @@ test("API: 異常系", async () => {
   assert.equal(await status(post({ mood: "眠い" }), env(answer({}))), 502);
   const quota = async () => { throw new Error("4006: you have used up your daily free allocation of 10,000 neurons"); };
   assert.equal(await status(post({ mood: "眠い" }), env(quota)), 503);
+});
+
+test("API: モデルを選べて、回数制限は別々", async () => {
+  let used;
+  const e = env(async (id) => ((used = id), answer({ ラーメン: 1 })()));
+  e.LIMITER_CLEF2 = { limit: async () => ({ success: false }) };
+  assert.equal((await worker.fetch(post({ mood: "眠い", model: "clef-2" }), e)).status, 429);
+  assert.equal(used, undefined);
+  assert.equal((await worker.fetch(post({ mood: "眠い", model: "clef-flash" }), e)).status, 200);
+  e.LIMITER_CLEF2 = { limit: async () => ({ success: true }) };
+  assert.equal((await worker.fetch(post({ mood: "眠い", model: "clef-2" }), e)).status, 200);
+  assert.equal(used, "@cf/cloudflare/clef-2");
+  for (const model of ["gpt", "toString", 1, ""]) {
+    assert.equal((await worker.fetch(post({ mood: "眠い", model }), e)).status, 400);
+  }
 });
