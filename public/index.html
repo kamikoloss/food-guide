@@ -132,7 +132,7 @@
     // 絵文字100個で200字分。280字に収めるため本文は1位だけ。入力した気分は載せない
     const rows = Array.from({ length: 10 }, (_, i) => emojis.slice(i * 10, i * 10 + 10).join(""));
     $("a.button").href = "https://x.com/intent/post?" +
-      new URLSearchParams({ text: `腹の内：${top}\n${rows.join("\n")}`, url: location.origin });
+      new URLSearchParams({ text: `腹の内：${top}\n${rows.join("\n")}\n${location.origin}` });
     result.hidden = false;
     result.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
