@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "haranouchi",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "ai": { "binding": "AI" },
+  // AI の無料枠を1人に使い切られないための制限（IPごとに1分10回）
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "vars": {
+    // clef-2 = 高精度 / clef-flash = 料金およそ1/6
+    "MODEL": "clef-2",
+    // 1 = モデルの確率そのまま。1種類に偏りすぎるなら 1.5〜3 に上げると混ざる
+    "TEMPERATURE": "1"
+  }
+}

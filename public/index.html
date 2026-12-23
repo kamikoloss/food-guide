@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>腹の内</title>
+<meta name="description" content="いまの気分を書くと、あなたの腹の内が100個の食べ物でわかります。">
+<meta property="og:title" content="腹の内">
+<meta property="og:description" content="いまの気分を書くと、あなたの腹の内が100個の食べ物でわかります。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍜</text></svg>">
+<style>
+  :root { --bg: #ffc91f; --ink: #1d1a16; --plate: #fff; --red: #c9280f; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif; line-height: 1.6;
+  }
+  main { width: min(100%, 520px); margin: auto; padding: 32px 16px 56px; }
+  h1 { margin: 0; font-size: clamp(56px, 18vw, 92px); font-weight: 900; line-height: 1.1; letter-spacing: -.04em; }
+  .lead { margin: 8px 0 24px; font-weight: 600; }
+  label { display: block; margin-bottom: 6px; font-weight: 700; }
+  textarea {
+    width: 100%; padding: 14px; border: 3px solid var(--ink); border-radius: 12px; resize: vertical;
+    background: var(--plate); color: inherit; font: inherit; font-size: 17px;
+  }
+  button, .button {
+    display: block; width: 100%; padding: 14px; border: 3px solid var(--ink); border-radius: 12px;
+    font: inherit; font-size: 17px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer;
+  }
+  .primary { margin-top: 10px; background: var(--red); color: #fff; }
+  .primary:disabled { opacity: .65; cursor: wait; }
+  .button { background: var(--ink); color: #fff; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  #error { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--ink); color: #fff; }
+  #result { margin-top: 32px; scroll-margin-top: 16px; }
+  h2 { margin: 0 0 12px; font-size: 26px; font-weight: 900; line-height: 1.35; }
+  #grid {
+    display: grid; grid-template-columns: repeat(10, 1fr); padding: 12px;
+    background: var(--plate); border: 3px solid var(--ink); border-radius: 20px; container-type: inline-size;
+  }
+  #grid span {
+    aspect-ratio: 1; display: grid; place-items: center; font-size: 7.6cqw; line-height: 1;
+    animation: drop .28s calc(var(--i) * 12ms) ease-out backwards;
+  }
+  @keyframes drop { from { opacity: 0; transform: translateY(-40%); } }
+  @media (prefers-reduced-motion: reduce) { #grid span { animation: none; } }
+  ul { margin: 16px 0 20px; padding: 0; list-style: none; }
+  li { display: flex; gap: 10px; padding: 7px 2px; border-bottom: 2px solid var(--ink); font-weight: 700; }
+  li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>腹の内</h1>
+  <p class="lead">いまのあなたを、100個の食べ物にします。</p>
+  <form>
+    <label for="mood">いまの気分や状態</label>
+    <textarea id="mood" rows="3" maxlength="200" required placeholder="例：締切が終わって放心状態。外は寒い。"></textarea>
+    <button class="primary">腹の内を見る</button>
+  </form>
+  <p id="error" role="alert" hidden></p>
+  <section id="result" aria-live="polite" hidden>
+    <h2></h2>
+    <div id="grid" role="img"></div>
+    <ul></ul>
+    <a class="button" target="_blank" rel="noopener">100個ぜんぶ X に貼る</a>
+  </section>
+</main>
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $("form"), mood = $("#mood"), button = $(".primary"), error = $("#error"), result = $("#result");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = "腹を探っています…";
+    error.hidden = true;
+    try {
+      const res = await fetch("/api/taste", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mood: mood.value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "うまく占えませんでした。もう一度試してください。");
+      show(data.foods);
+    } catch (e) {
+      result.hidden = true;
+      error.textContent = e instanceof TypeError ? "通信できませんでした。電波を確認してください。" : e.message;
+      error.hidden = false;
+    } finally {
+      button.disabled = false;
+      button.textContent = "腹の内を見る";
+    }
+  });
+  // Ctrl/⌘ + Enter でも送信（変換確定の Enter とは衝突しない）
+  mood.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) form.requestSubmit();
+  });
+
+  function show(foods) {
+    const emojis = foods.flatMap((f) => Array(f.count).fill(f.emoji));
+    const top = `${foods[0].name}${foods[0].count}%`;
+    $("h2").textContent = foods[0].count === 100 ? `${foods[0].name}しかない。` : `ほぼ${foods[0].name}。`;
+    if (foods[0].count < 50) $("h2").textContent = `${foods[0].name}と${foods[1].name}で揺れている。`;
+    $("#grid").setAttribute("aria-label", foods.map((f) => `${f.name}${f.count}個`).join("、"));
+    $("#grid").replaceChildren(...emojis.map((x, i) => {
+      const s = document.createElement("span");
+      s.textContent = x;
+      s.style.setProperty("--i", i);
+      return s;
+    }));
+    $("ul").replaceChildren(...foods.map((f) => {
+      const li = document.createElement("li"), n = document.createElement("b");
+      n.textContent = `${f.count}%`;
+      li.append(`${f.emoji} ${f.name}`, n);
+      return li;
+    }));
+    // 絵文字100個で200字分。280字に収めるため本文は1位だけ。入力した気分は載せない
+    const rows = Array.from({ length: 10 }, (_, i) => emojis.slice(i * 10, i * 10 + 10).join(""));
+    $("a.button").href = "https://x.com/intent/post?" +
+      new URLSearchParams({ text: `腹の内：${top}\n${rows.join("\n")}`, url: location.origin });
+    result.hidden = false;
+    result.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+</script>
+</body>
+</html>
