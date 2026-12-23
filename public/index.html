@@ -9,7 +9,7 @@
 <meta property="og:description" content="いまの気分を書くと、あなたの腹の内が100個の食べ物でわかります。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍜</text></svg>">
 <style>
-  :root { --bg: #ffc91f; --ink: #1d1a16; --plate: #fff; --red: #c9280f; }
+  :root { --bg: #ffc91f; --ink: #1d1a16; --plate: #fff; --red: #c9280f; --orange: #f5821f; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
@@ -29,11 +29,11 @@
     font: inherit; font-size: 17px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer;
   }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-  .actions button { padding: 12px 8px; line-height: 1.4; background: var(--plate); color: var(--ink); }
+  .actions button { padding: 12px 8px; line-height: 1.4; background: var(--orange); color: var(--ink); }
   .actions .primary { background: var(--red); color: #fff; }
   .actions small { display: block; font-size: 13px; font-weight: 600; }
-  .actions button:disabled { opacity: .4; cursor: wait; }
-  .actions button.busy { opacity: 1; }
+  .actions button:disabled { cursor: wait; }
+  .actions button:disabled:not(.busy) { background: none; color: var(--ink); opacity: .35; }
   .button { background: var(--ink); color: #fff; }
   :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
   #error { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--ink); color: #fff; }
