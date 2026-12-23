@@ -1,6 +1,6 @@
 # 腹の内
 
-いまの気分を書くと、Cloudflare の判断モデル Clef 2 が100種類の食べ物から合うものを選び、割合どおりに絵文字を100個並べます。
+いまの気分を書くと、Cloudflare の判断モデル Clef-flash が100種類の食べ物から合うものを選び、割合どおりに絵文字を100個並べます。
 
 https://food-guide.gloxi.workers.dev
 

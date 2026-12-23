@@ -12,8 +12,8 @@
     { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
   ],
   "vars": {
-    // clef-2 = 高精度 / clef-flash = 料金およそ1/6
-    "MODEL": "clef-2",
+    // clef-flash = 安くて十分 / clef-2 = 高精度だが料金およそ6倍
+    "MODEL": "clef-flash",
     // 1 = モデルの確率そのまま。1種類に偏りすぎるなら 1.5〜3 に上げると混ざる
     "TEMPERATURE": "1"
   }
