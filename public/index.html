@@ -28,18 +28,12 @@
     display: block; width: 100%; padding: 14px; border: 3px solid var(--ink); border-radius: 12px;
     font: inherit; font-size: 17px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer;
   }
-  fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 0; padding: 0; border: 0; }
-  legend { margin-bottom: 6px; padding: 0; font-weight: 700; }
-  .model { position: relative; margin: 0; }
-  .model input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .model span {
-    display: block; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 12px; font-weight: 800; line-height: 1.4;
-  }
-  .model small { display: block; font-size: 13px; font-weight: 600; }
-  .model :checked + span { background: var(--ink); color: #fff; }
-  .model :focus-visible + span { outline: 3px solid var(--red); outline-offset: 3px; }
-  .primary { margin-top: 10px; background: var(--red); color: #fff; }
-  .primary:disabled { opacity: .65; cursor: wait; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .actions button { padding: 12px 8px; line-height: 1.4; background: var(--plate); color: var(--ink); }
+  .actions .primary { background: var(--red); color: #fff; }
+  .actions small { display: block; font-size: 13px; font-weight: 600; }
+  .actions button:disabled { opacity: .4; cursor: wait; }
+  .actions button.busy { opacity: 1; }
   .button { background: var(--ink); color: #fff; }
   :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
   #error { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--ink); color: #fff; }
@@ -67,12 +61,10 @@
   <form>
     <label for="mood">いまの気分や状態</label>
     <textarea id="mood" rows="3" maxlength="200" required placeholder="例：締切が終わって放心状態。外は寒い。"></textarea>
-    <fieldset>
-      <legend>探り方</legend>
-      <label class="model"><input type="radio" name="model" value="clef-flash" checked><span>さくっと<small>いろいろ混ざる</small></span></label>
-      <label class="model"><input type="radio" name="model" value="clef-2"><span>じっくり<small>ずばり当てる・1分3回</small></span></label>
-    </fieldset>
-    <button class="primary">腹の内を見る</button>
+    <div class="actions">
+      <button class="primary" value="clef-flash"><span>さくっと占う</span><small>いろいろ混ざる</small></button>
+      <button value="clef-2"><span>じっくり占う</span><small>ずばり当てる・1分3回</small></button>
+    </div>
   </form>
   <p id="error" role="alert" hidden></p>
   <section id="result" aria-live="polite" hidden>
@@ -84,19 +76,22 @@
 </main>
 <script>
   const $ = (s) => document.querySelector(s);
-  const form = $("form"), mood = $("#mood"), button = $(".primary"), error = $("#error"), result = $("#result");
+  const form = $("form"), mood = $("#mood"), buttons = [...document.querySelectorAll(".actions button")], error = $("#error"), result = $("#result");
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (button.disabled) return;
-    button.disabled = true;
-    button.textContent = "腹を探っています…";
+    if (buttons[0].disabled) return;
+    const pressed = e.submitter ?? buttons[0];
+    const label = pressed.firstElementChild, text = label.textContent;
+    buttons.forEach((b) => (b.disabled = true));
+    pressed.classList.add("busy");
+    label.textContent = "探っています…";
     error.hidden = true;
     try {
       const res = await fetch("/api/taste", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mood: mood.value, model: form.elements.model.value }),
+        body: JSON.stringify({ mood: mood.value, model: pressed.value }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "うまく占えませんでした。もう一度試してください。");
@@ -106,8 +101,9 @@
       error.textContent = e instanceof TypeError ? "通信できませんでした。電波を確認してください。" : e.message;
       error.hidden = false;
     } finally {
-      button.disabled = false;
-      button.textContent = "腹の内を見る";
+      buttons.forEach((b) => (b.disabled = false));
+      pressed.classList.remove("busy");
+      label.textContent = text;
     }
   });
   // Ctrl/⌘ + Enter でも送信（変換確定の Enter とは衝突しない）
